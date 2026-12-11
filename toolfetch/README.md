@@ -155,14 +155,21 @@ tools_fetch("toolfetch", version = "0.4.0", install = "auto")
 ```
 
 Versions are resolved against the repo's git tags. Because `jackspepper/tools`
-holds many tools, a tool's releases are tagged with the folder name as a
-prefix:
+holds many tools, a tool's releases are tagged with its name as a prefix. For
+plain tools that's the folder name; for R packages it's the **package name**
+(the `Package` field in the folder's `DESCRIPTION`), which can differ from the
+folder name, so you don't need to know it:
 
-| Tag | Accepted `version =` |
-|---|---|
-| `toolfetch-v0.4.0` | `"0.4.0"`, `"v0.4.0"`, or the full tag name |
-| `toolfetch-0.4.0`, `toolfetch/v0.4.0`, `toolfetch_v0.4.0` | same |
-| `v2.0` (repo-wide tag) | `"2.0"`, used if no tool-specific tag matches |
+| Folder | Tag | Fetch with |
+|---|---|---|
+| `toolfetch` | `toolfetch-v0.4.0` | `version = "0.4.0"` |
+| `qPCR_pipeline` | `qpcrpipeline-v0.3.2` | `tools_fetch("qPCR_pipeline", version = "0.3.2")` |
+| `protocol3_parse_reports` | `protocol3Parser-v0.1.2` | `tools_fetch("protocol3_parse_reports", version = "v0.1.2")` |
+
+The following are also accepted: `v` is optional, `-`, `/` or `_` can separate
+prefix and version (`toolfetch/v0.4.0`), the prefix is matched case-insensitively,
+the full tag name can be given as `version`, and a repo-wide tag such as `v2.0`
+is used if no tool-specific tag matches.
 
 If nothing matches and the value looks like a commit SHA (7-40 hex characters),
 it is fetched as that commit. An unknown version errors and lists the versions
@@ -284,6 +291,7 @@ If the version check found nothing to do, `skipped` is `TRUE`, `is_package` is
 - A version check (remote `DESCRIPTION`/`VERSION` via `raw.githubusercontent.com`) runs before any
   download and skips it when you're already up to date.
 - `version` is resolved against the repo's git tags (`tools_versions()` lists them) and the folder
-  is then downloaded at that tag instead of a branch head.
+  is then downloaded at that tag instead of a branch head. For packages the tag prefix comes from
+  the `Package` field of the folder's `DESCRIPTION` (read from `raw.githubusercontent.com`).
 - `force = TRUE` bypasses that check and deletes the destination directory's existing contents before writing.
 - `browse = TRUE` instead opens `download-directory.github.io` for a manual zip download.

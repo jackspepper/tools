@@ -231,8 +231,9 @@ tf_install_package <- function(dest_dir, quiet = FALSE) {
 #'   a package, or if it is but `install` doesn't end up installing it.
 #' @param version Character. Fetch a specific released version of the tool
 #'   instead of the head of a branch. Resolved against the repo's git tags,
-#'   where a tool's releases are tagged with the folder name as a prefix
-#'   (e.g. `toolfetch-v0.4.0`; see [tools_versions()]). `"0.4.0"` and
+#'   where a tool's releases are tagged with its name as a prefix (e.g.
+#'   `toolfetch-v0.4.0`; for R packages the package name from `DESCRIPTION`,
+#'   which may differ from the folder name; see [tools_versions()]). `"0.4.0"` and
 #'   `"v0.4.0"` are equivalent, an exact tag name is accepted as-is, and a
 #'   commit SHA (7-40 hex characters) is used directly if no tag matches.
 #'   `folder` is required and `branch` must be left `NULL`. Default `NULL`.

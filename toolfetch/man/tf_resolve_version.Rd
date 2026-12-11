@@ -7,7 +7,8 @@
 tf_resolve_version(folder, version)
 }
 \arguments{
-\item{folder}{Character. Tool folder name.}
+\item{folder}{Character. One or more tag prefixes (typically from
+\code{\link[=tf_tag_prefixes]{tf_tag_prefixes()}}).}
 
 \item{version}{Character. Requested version, tag name or commit SHA.}
 }

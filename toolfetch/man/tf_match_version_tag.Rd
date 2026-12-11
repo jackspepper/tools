@@ -9,7 +9,8 @@ tf_match_version_tag(tags, folder, version)
 \arguments{
 \item{tags}{Character vector of all tag names in the repo.}
 
-\item{folder}{Character. Tool folder name.}
+\item{folder}{Character. One or more tag prefixes (typically from
+\code{\link[=tf_tag_prefixes]{tf_tag_prefixes()}}).}
 
 \item{version}{Character. Requested version, tag name or commit SHA.}
 }
@@ -19,9 +20,10 @@ or \code{NULL} if nothing matches.
 }
 \description{
 Tries, in order: the string as an exact tag name, then the conventional
-per-tool tag forms (\verb{<folder>-v<ver>}, \verb{<folder>-<ver>}, \verb{<folder>/v<ver>},
-\verb{<folder>/<ver>}, \verb{<folder>_v<ver>}, \verb{<folder>_<ver>}), then repo-wide
-\verb{v<ver>} / \verb{<ver>}. If no tag matches and the string looks like a commit
-SHA (7-40 hex characters) it is used as a commit ref.
+per-tool tag forms for each prefix (\verb{<prefix>-v<ver>}, \verb{<prefix>-<ver>},
+\verb{<prefix>/v<ver>}, \verb{<prefix>/<ver>}, \verb{<prefix>_v<ver>}, \verb{<prefix>_<ver>}),
+then repo-wide \verb{v<ver>} / \verb{<ver>}. Tag matching ignores case. If no tag
+matches and the string looks like a commit SHA (7-40 hex characters) it is
+used as a commit ref.
 }
 \keyword{internal}

@@ -19,9 +19,11 @@ a character vector of all tag names.
 }
 \description{
 Looks up the repo's git tags and returns those belonging to a tool
-folder. Tools are expected to be tagged with the folder name as a prefix,
-e.g. \code{toolfetch-v0.4.0} (also \verb{toolfetch-0.4.0}, \code{toolfetch/v0.4.0} or
-\code{toolfetch_v0.4.0}). Pass one of the listed versions to
+folder. Tools are expected to be tagged with a name prefix, e.g.
+\code{toolfetch-v0.4.0} (also \verb{toolfetch-0.4.0}, \code{toolfetch/v0.4.0} or
+\code{toolfetch_v0.4.0}). The prefix is the folder name, or, for R packages,
+the package name from the folder's \code{DESCRIPTION} (so folder \code{qPCR_pipeline}
+is matched by tags like \code{qpcrpipeline-v0.3.2}). Pass one of the listed versions to
 \code{tools_fetch(version = ...)} to download that release instead of the
 branch head.
 }

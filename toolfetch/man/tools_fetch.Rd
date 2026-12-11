@@ -71,8 +71,9 @@ let the user download the zip manually.}
 
 \item{version}{Character. Fetch a specific released version of the tool
 instead of the head of a branch. Resolved against the repo's git tags,
-where a tool's releases are tagged with the folder name as a prefix
-(e.g. \code{toolfetch-v0.4.0}; see \code{\link[=tools_versions]{tools_versions()}}). \code{"0.4.0"} and
+where a tool's releases are tagged with its name as a prefix (e.g.
+\code{toolfetch-v0.4.0}; for R packages the package name from \code{DESCRIPTION},
+which may differ from the folder name; see \code{\link[=tools_versions]{tools_versions()}}). \code{"0.4.0"} and
 \code{"v0.4.0"} are equivalent, an exact tag name is accepted as-is, and a
 commit SHA (7-40 hex characters) is used directly if no tag matches.
 \code{folder} is required and \code{branch} must be left \code{NULL}. Default \code{NULL}.}

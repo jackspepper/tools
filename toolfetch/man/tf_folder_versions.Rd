@@ -9,15 +9,18 @@ tf_folder_versions(tags, folder)
 \arguments{
 \item{tags}{Character vector of all tag names in the repo.}
 
-\item{folder}{Character. Tool folder name.}
+\item{folder}{Character. One or more tag prefixes (typically from
+\code{\link[=tf_tag_prefixes]{tf_tag_prefixes()}}).}
 }
 \value{
 A data frame with columns \code{tag} and \code{version}, newest version
 first (versions that parse as version numbers sort numerically).
 }
 \description{
-The repo is a monorepo, so a tool's releases are tagged with the folder
-name as a prefix: \verb{<folder>-v1.2.0}, \verb{<folder>-1.2.0}, \verb{<folder>/v1.2.0}
-or \verb{<folder>_v1.2.0} (the \code{v} is optional).
+The repo is a monorepo, so a tool's releases are tagged with a name prefix:
+\verb{<prefix>-v1.2.0}, \verb{<prefix>-1.2.0}, \verb{<prefix>/v1.2.0} or
+\verb{<prefix>_v1.2.0} (the \code{v} is optional, prefix matching ignores case).
+The prefix is the folder name, or for R packages the package name; see
+\code{\link[=tf_tag_prefixes]{tf_tag_prefixes()}}.
 }
 \keyword{internal}
