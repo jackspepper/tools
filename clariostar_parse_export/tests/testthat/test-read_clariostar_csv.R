@@ -68,5 +68,8 @@ test_that("errors clearly when no tidy table or matrix blocks are found", {
   tmp <- tempfile(fileext = ".csv")
   on.exit(unlink(tmp))
   writeLines(c("Some random line", "Another line, with, commas"), tmp)
-  expect_error(read_clariostar_csv(tmp), "cannot process CSV exports")
+  expect_error(
+    suppressWarnings(read_clariostar_csv(tmp)),
+    "cannot process CSV exports"
+  )
 })

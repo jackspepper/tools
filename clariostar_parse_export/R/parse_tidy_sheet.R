@@ -57,7 +57,7 @@ parse_tidy_sheet <- function(data_all, filename) {
       row = stringr::str_extract(.data$Well, "^[A-Za-z]+"),
       col = as.integer(stringr::str_extract(.data$Well, "[0-9]+$"))
     ) %>%
-    dplyr::relocate(.data$row, .data$col, .after = .data$Well)
+    dplyr::relocate("row", "col", .after = "Well")
 
   body
 }

@@ -53,7 +53,10 @@ read_clariostar_csv <- function(path_csv) {
 
   matrix_data <- tryCatch(
     parse_matrix_sheet_csv(rows, filename),
-    error = function(e) NULL
+    error = function(e) {
+      warning(sprintf("Measure matrices could not be parsed: %s", conditionMessage(e)), call. = FALSE)
+      NULL
+    }
   )
 
   tidy_data <- parse_tidy_sheet_csv(rows, filename)

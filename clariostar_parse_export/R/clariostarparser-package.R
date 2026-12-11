@@ -1,9 +1,9 @@
-#' clariostarparser: Parse BMG CLARIOstar Plate Reader Excel Exports
+#' clariostarparser: Parse BMG CLARIOstar Plate Reader Excel and CSV Exports
 #'
-#' Parses Excel exports from BMG CLARIOstar plate readers into tidy
+#' Parses Excel and CSV exports from BMG CLARIOstar plate readers into tidy
 #' long-format data frames, supporting both the "Table All Data points"
 #' and "Microplate End point" export formats. See [read_clariostar()] for
-#' the main entry point.
+#' Excel exports and [read_clariostar_csv()] for CSV exports.
 #'
 #' @keywords internal
 "_PACKAGE"

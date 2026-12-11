@@ -1,6 +1,6 @@
 # clariostarparser
 
-Parses Excel exports from BMG CLARIOstar plate readers into a tidy long-format
+Parses Excel and CSV exports from BMG CLARIOstar plate readers into a tidy long-format
 data frame, plus parsed run metadata. Part of the
 [jackspepper/tools](https://github.com/jackspepper/tools) collection.
 

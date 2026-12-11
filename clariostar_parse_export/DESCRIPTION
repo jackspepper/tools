@@ -1,5 +1,5 @@
 Package: clariostarparser
-Title: Parse BMG CLARIOstar Plate Reader Excel Exports
+Title: Parse BMG CLARIOstar Plate Reader Excel and CSV Exports
 Version: 0.2.0
 Authors@R: person("Jack", "Pepper", email = "jack.pepper@thekids.org.au", role = c("aut", "cre"))
 Description: Parses Excel and CSV exports from BMG CLARIOstar plate readers
@@ -19,7 +19,8 @@ Imports:
     dplyr,
     tidyr,
     stringr,
-    rlang
+    rlang,
+    utils
 Suggests:
     testthat (>= 3.0.0),
     writexl

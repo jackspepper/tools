@@ -45,7 +45,7 @@ parse_matrix_sheet_csv <- function(rows, filename) {
   # CSV export sometimes inserts one blank line between them.
   header_offset <- vapply(seq_along(rows), function(i) {
     if (i + 1 <= length(rows) && is_col_header_row(rows[[i + 1]])) return(1L)
-    if (i + 2 <= length(rows) && length(rows[[i + 1]]) == 0 &&
+    if (i + 2 <= length(rows) && all(trimws(rows[[i + 1]]) == "") &&
         is_col_header_row(rows[[i + 2]])) return(2L)
     0L
   }, integer(1))

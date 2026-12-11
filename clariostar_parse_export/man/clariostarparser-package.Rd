@@ -4,12 +4,12 @@
 \name{clariostarparser-package}
 \alias{clariostarparser}
 \alias{clariostarparser-package}
-\title{clariostarparser: Parse BMG CLARIOstar Plate Reader Excel Exports}
+\title{clariostarparser: Parse BMG CLARIOstar Plate Reader Excel and CSV Exports}
 \description{
-Parses Excel exports from BMG CLARIOstar plate readers into tidy
+Parses Excel and CSV exports from BMG CLARIOstar plate readers into tidy
 long-format data frames, supporting both the "Table All Data points"
 and "Microplate End point" export formats. See \code{\link[=read_clariostar]{read_clariostar()}} for
-the main entry point.
+Excel exports and \code{\link[=read_clariostar_csv]{read_clariostar_csv()}} for CSV exports.
 }
 \seealso{
 Useful links:
