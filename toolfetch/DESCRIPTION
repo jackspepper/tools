@@ -1,6 +1,6 @@
 Package: toolfetch
 Title: Browse and Install Tools from jackspepper/tools
-Version: 0.4.0
+Version: 0.5.1
 Authors@R: person("Jack", "Pepper", email = "jack.pepper@thekids.org.au", role = c("aut", "cre"))
 Description: Lists top-level tool folders in the jackspepper/tools GitHub
     repository, lets the user pick one interactively (or specify one
@@ -9,16 +9,15 @@ Description: Lists top-level tool folders in the jackspepper/tools GitHub
     file) can be installed automatically via pak. Supports forced overwrite
     of existing downloads and fully non-interactive operation. Maintains a
     local cache of the repo's folder listing that refreshes weekly (or on
-    demand) so repeated calls don't hit the GitHub API every time.
+    demand) so repeated calls don't hit the GitHub API every time. Skips
+    downloads when the installed or previously downloaded version is already
+    current, and can fetch a specific tagged version of a tool.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 Imports: httr2, utils
-Suggests: pak, testthat (>= 3.0.0)
+Suggests: pak, testthat (>= 3.2.0), withr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0
 NeedsCompilation: no
-Packaged: 2026-08-21 02:28:44 UTC; JPepper
-Author: Jack Pepper [aut, cre]
-Maintainer: Jack Pepper <jack.pepper@thekids.org.au>
 Depends: R (>= 4.1.0)

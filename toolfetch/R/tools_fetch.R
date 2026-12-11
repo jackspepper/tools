@@ -4,22 +4,44 @@ fs_is_absolute <- function(path) {
   grepl("^(/|~|[A-Za-z]:[\\\\/]|\\\\\\\\)", path)
 }
 
+#' Path of a repo file relative to its tool folder
+#'
+#' Plain prefix matching (no regular expressions), so folder names containing
+#' characters like `.` or `+` are handled literally.
+#'
+#' @param path Character. Repo-relative file path, e.g. `"tool/sub/a.R"`.
+#' @param folder Character. Tool folder name, e.g. `"tool"`.
+#' @keywords internal
+tf_rel_path <- function(path, folder) {
+  prefix <- paste0(folder, "/")
+  if (startsWith(path, prefix)) {
+    substring(path, nchar(prefix) + 1L)
+  } else {
+    path
+  }
+}
+
 #' Download a folder recursively via the GitHub contents API
 #'
 #' Also detects whether the folder is an R package (a top-level DESCRIPTION
 #' file present in the collected entries) and returns that alongside the
 #' download path, so callers don't need a second API round-trip.
 #'
+#' @param ref Character. Branch, tag or commit SHA to download from. If
+#'   `NULL`, `branch` (or the default branch) is used.
 #' @keywords internal
 tf_download_folder <- function(
   folder_name,
   dest_dir,
   branch = NULL,
   quiet = FALSE,
-  force = FALSE
+  force = FALSE,
+  ref = NULL
 ) {
   cfg <- tf_repo()
-  branch <- tf_resolve_branch(branch)
+  if (is.null(ref)) {
+    ref <- tf_resolve_branch(branch)
+  }
 
   fetch_entries <- function(path) {
     url <- sprintf(
@@ -27,12 +49,9 @@ tf_download_folder <- function(
       cfg$owner,
       cfg$repo,
       utils::URLencode(path),
-      utils::URLencode(branch)
+      utils::URLencode(ref)
     )
-    resp <- httr2::request(url) |>
-      httr2::req_headers(Accept = "application/vnd.github+json") |>
-      httr2::req_error(is_error = function(resp) FALSE) |>
-      httr2::req_perform()
+    resp <- tf_request(url) |> httr2::req_perform()
 
     if (httr2::resp_status(resp) >= 400) {
       stop(
@@ -41,6 +60,7 @@ tf_download_folder <- function(
         "' (HTTP ",
         httr2::resp_status(resp),
         ").",
+        tf_rate_limit_hint(httr2::resp_status(resp)),
         call. = FALSE
       )
     }
@@ -104,7 +124,7 @@ tf_download_folder <- function(
 
   for (f in files) {
     # relative path inside the folder, e.g. "subdir/script.R"
-    rel_path <- sub(paste0("^", folder_name, "/?"), "", f$path)
+    rel_path <- tf_rel_path(f$path, folder_name)
     out_path <- file.path(dest_dir, rel_path)
     out_dir <- dirname(out_path)
     if (!dir.exists(out_dir)) {
@@ -148,6 +168,31 @@ tf_install_package <- function(dest_dir, quiet = FALSE) {
 #' working directory. Fully scriptable: pass `folder` (and `install`/`force`
 #' as needed) to run non-interactively with no prompts.
 #'
+#' @details
+#' Before downloading, `tools_fetch()` does a cheap version check and skips
+#' the download if nothing has changed:
+#' \itemize{
+#'   \item **R packages** (folder has a `DESCRIPTION`): the remote `Version`
+#'     is compared with the installed version of that package. Not applied
+#'     when `install = "never"`, since only the files matter then.
+#'   \item **Other tools** (folder has a `VERSION` file): the remote
+#'     `VERSION` is compared with the `VERSION` file in the existing
+#'     download at the destination.
+#' }
+#' Folders with neither file are always downloaded. Use `force = TRUE` to
+#' bypass the check. Note that only the version number is compared, so
+#' unreleased changes pushed without a version bump are not detected, and
+#' an installed package doesn't record which branch it came from, so
+#' fetching a different branch at the same version is also skipped.
+#'
+#' With `version`, the check compares against that release's version, so
+#' asking for an older version than the one installed proceeds with the
+#' download.
+#'
+#' If the environment variable `GITHUB_PAT` (or `GITHUB_TOKEN`) is set it is
+#' sent with GitHub requests, which raises the unauthenticated API rate limit
+#' of 60 requests per hour.
+#'
 #' @param folder Character. Skip the interactive menu and fetch this folder
 #'   name directly. If `NULL` (default), an interactive menu is shown.
 #'   Required for non-interactive/scripted use.
@@ -166,8 +211,9 @@ tf_install_package <- function(dest_dir, quiet = FALSE) {
 #' @param refresh Logical. Force a recheck of the repo's folder list before
 #'   showing the menu, ignoring the weekly cache.
 #' @param force Logical. If `TRUE`, overwrite an existing non-empty
-#'   destination directory (its contents are deleted first). Default `FALSE`,
-#'   which errors if `dest_dir` already exists and has files in it.
+#'   destination directory (its contents are deleted first) and skip the
+#'   up-to-date check described in Details. Default `FALSE`, which errors if
+#'   `dest_dir` already exists and has files in it.
 #' @param install Character or logical. Controls installation for folders
 #'   detected as R packages (a top-level `DESCRIPTION` file). One of:
 #'   \describe{
@@ -183,6 +229,14 @@ tf_install_package <- function(dest_dir, quiet = FALSE) {
 #'   is installed into the R library at that point, the downloaded source
 #'   is no longer needed. Default `TRUE`. Has no effect if the folder isn't
 #'   a package, or if it is but `install` doesn't end up installing it.
+#' @param version Character. Fetch a specific released version of the tool
+#'   instead of the head of a branch. Resolved against the repo's git tags,
+#'   where a tool's releases are tagged with its name as a prefix (e.g.
+#'   `toolfetch-v0.4.0`; for R packages the package name from `DESCRIPTION`,
+#'   which may differ from the folder name; see [tools_versions()]). `"0.4.0"` and
+#'   `"v0.4.0"` are equivalent, an exact tag name is accepted as-is, and a
+#'   commit SHA (7-40 hex characters) is used directly if no tag matches.
+#'   `folder` is required and `branch` must be left `NULL`. Default `NULL`.
 #' @param browse Logical. Instead of downloading directly, open
 #'   download-directory.github.io in the browser for the chosen folder and
 #'   let the user download the zip manually.
@@ -190,9 +244,15 @@ tf_install_package <- function(dest_dir, quiet = FALSE) {
 #'
 #' @return Invisibly, a list with `dest_dir` (path written to — or removed,
 #'   if `cleanup = TRUE` and an install ran; see `cleaned_up`), `branch`
-#'   (character, the branch actually fetched from), `is_package`
-#'   (logical), `installed` (logical, whether `pak` install ran), and
-#'   `cleaned_up` (logical, whether `dest_dir` was deleted post-install).
+#'   (character, the branch actually fetched from, or `NA` when `version`
+#'   was used), `ref` (character, the branch, tag or commit actually
+#'   fetched), `version` (character, the requested version, or `NA`),
+#'   `is_package` (logical), `installed` (logical, whether `pak` install
+#'   ran), `cleaned_up` (logical, whether `dest_dir` was deleted
+#'   post-install), and `skipped` (logical, `TRUE` if the version check
+#'   found nothing to download).
+#'   If the version check found nothing to do, the list also has
+#'   `skipped = TRUE` (and `is_package = NA`).
 #' @export
 #'
 #' @examples
@@ -224,6 +284,10 @@ tf_install_package <- function(dest_dir, quiet = FALSE) {
 #'
 #' # Interactive: pick a branch first, then a folder from that branch
 #' tools_fetch()
+#'
+#' # See which versions of a tool have been released, then fetch one
+#' tools_versions("toolfetch")
+#' tools_fetch("toolfetch", version = "0.4.0", install = "auto")
 #' }
 tools_fetch <- function(
   folder = NULL,
@@ -235,8 +299,18 @@ tools_fetch <- function(
   install = c("ask", "auto", "never"),
   cleanup = TRUE,
   browse = FALSE,
-  quiet = FALSE
+  quiet = FALSE,
+  version = NULL
 ) {
+  if (!is.null(version)) {
+    if (!is.null(branch)) {
+      stop("Specify either `branch` or `version`, not both.", call. = FALSE)
+    }
+    if (is.null(folder)) {
+      stop("`folder` must be specified when using `version`.", call. = FALSE)
+    }
+  }
+
   if (is.logical(install)) {
     install <- if (isTRUE(install)) "auto" else "never"
   }
@@ -279,8 +353,20 @@ tools_fetch <- function(
     }
   }
 
-  branch <- tf_resolve_branch(branch)
-  folders <- tf_get_folders(branch = branch, force = refresh, quiet = quiet)
+  if (is.null(version)) {
+    branch <- tf_resolve_branch(branch)
+    ref <- branch
+    version_label <- NA_character_
+    where <- paste0("on branch '", branch, "'")
+    folders <- tf_get_folders(branch = branch, force = refresh, quiet = quiet)
+  } else {
+    resolved <- tf_resolve_version(folder, version)
+    ref <- resolved$ref
+    version_label <- resolved$version
+    branch <- NA_character_
+    where <- paste0("at version '", version_label, "' (ref '", ref, "')")
+    folders <- tf_fetch_folders_remote(ref)
+  }
 
   if (is.null(folder)) {
     if (!interactive()) {
@@ -316,11 +402,18 @@ tools_fetch <- function(
       tf_repo()$owner,
       "/",
       tf_repo()$repo,
-      " on branch '",
-      branch,
-      "'. Run tools_list(branch = '",
-      branch,
-      "') to see available folders (or with refresh = TRUE).",
+      " ",
+      where,
+      ". ",
+      if (is.null(version)) {
+        paste0(
+          "Run tools_list(branch = '",
+          branch,
+          "') to see available folders (or with refresh = TRUE)."
+        )
+      } else {
+        "Run tools_versions() to see available tags."
+      },
       call. = FALSE
     )
   }
@@ -331,7 +424,7 @@ tools_fetch <- function(
       "https://github.com/%s/%s/tree/%s/%s",
       cfg$owner,
       cfg$repo,
-      branch,
+      ref,
       folder
     )
     dl_url <- sprintf(
@@ -363,6 +456,32 @@ tools_fetch <- function(
     )
   }
 
+  # Skip the download entirely if the remote version matches what we already
+  # have (installed package version, or VERSION file of a previous download).
+  if (
+    !force &&
+      tf_up_to_date(
+        folder,
+        ref,
+        dest_dir,
+        check_installed = install != "never"
+      )
+  ) {
+    if (!quiet) {
+      message("'", folder, "' is already up to date. Skipping download.")
+    }
+    return(invisible(list(
+      dest_dir = dest_dir,
+      branch = branch,
+      ref = ref,
+      version = version_label,
+      is_package = NA,
+      installed = FALSE,
+      cleaned_up = FALSE,
+      skipped = TRUE
+    )))
+  }
+
   # Only prompt when writing flat into base_dir with no dedicated subfolder
   # AND not already forcing an overwrite, since that's the case most likely
   # to clobber unrelated files and `force` already signals explicit intent.
@@ -383,14 +502,19 @@ tools_fetch <- function(
   result <- tf_download_folder(
     folder,
     dest_dir,
-    branch = branch,
     quiet = quiet,
-    force = force
+    force = force,
+    ref = ref
   )
 
   if (!quiet) {
+    source_desc <- if (is.null(version)) {
+      paste0("branch: ", branch)
+    } else {
+      paste0("version: ", version_label, ", ref: ", ref)
+    }
     message(
-      "Done. '", folder, "' (branch: ", branch, ") written to: ", result$dest_dir
+      "Done. '", folder, "' (", source_desc, ") written to: ", result$dest_dir
     )
   }
 
@@ -447,8 +571,11 @@ tools_fetch <- function(
   invisible(list(
     dest_dir = result$dest_dir,
     branch = branch,
+    ref = ref,
+    version = version_label,
     is_package = result$is_package,
     installed = installed,
-    cleaned_up = cleaned_up
+    cleaned_up = cleaned_up,
+    skipped = FALSE
   ))
 }

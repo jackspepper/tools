@@ -98,16 +98,14 @@ tf_fetch_folders_remote <- function(branch = NULL) {
     cfg$owner, cfg$repo, utils::URLencode(branch)
   )
 
-  resp <- httr2::request(url) |>
-    httr2::req_headers(Accept = "application/vnd.github+json") |>
-    httr2::req_error(is_error = function(resp) FALSE) |>
-    httr2::req_perform()
+  resp <- tf_request(url) |> httr2::req_perform()
 
   if (httr2::resp_status(resp) >= 400) {
     stop(
       "Failed to list folders from ", cfg$owner, "/", cfg$repo,
       " on branch '", branch, "' (HTTP ", httr2::resp_status(resp), "). ",
       "Check the branch name, your network connection, or GitHub API rate limit.",
+      tf_rate_limit_hint(httr2::resp_status(resp)),
       call. = FALSE
     )
   }
@@ -160,10 +158,8 @@ tf_fetch_branches_remote <- function() {
   branches <- character(0)
   page <- 1
   repeat {
-    resp <- httr2::request(url) |>
-      httr2::req_headers(Accept = "application/vnd.github+json") |>
+    resp <- tf_request(url) |>
       httr2::req_url_query(page = page) |>
-      httr2::req_error(is_error = function(resp) FALSE) |>
       httr2::req_perform()
 
     if (httr2::resp_status(resp) >= 400) {
@@ -171,6 +167,7 @@ tf_fetch_branches_remote <- function() {
         "Failed to list branches from ", cfg$owner, "/", cfg$repo,
         " (HTTP ", httr2::resp_status(resp), "). ",
         "Check your network connection or GitHub API rate limit.",
+        tf_rate_limit_hint(httr2::resp_status(resp)),
         call. = FALSE
       )
     }

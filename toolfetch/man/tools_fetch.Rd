@@ -14,7 +14,8 @@ tools_fetch(
   install = c("ask", "auto", "never"),
   cleanup = TRUE,
   browse = FALSE,
-  quiet = FALSE
+  quiet = FALSE,
+  version = NULL
 )
 }
 \arguments{
@@ -41,8 +42,9 @@ Defaults to the current working directory (\code{getwd()}).}
 showing the menu, ignoring the weekly cache.}
 
 \item{force}{Logical. If \code{TRUE}, overwrite an existing non-empty
-destination directory (its contents are deleted first). Default \code{FALSE},
-which errors if \code{dest_dir} already exists and has files in it.}
+destination directory (its contents are deleted first) and skip the
+up-to-date check described in Details. Default \code{FALSE}, which errors if
+\code{dest_dir} already exists and has files in it.}
 
 \item{install}{Character or logical. Controls installation for folders
 detected as R packages (a top-level \code{DESCRIPTION} file). One of:
@@ -66,19 +68,59 @@ download-directory.github.io in the browser for the chosen folder and
 let the user download the zip manually.}
 
 \item{quiet}{Logical. Suppress status messages.}
+
+\item{version}{Character. Fetch a specific released version of the tool
+instead of the head of a branch. Resolved against the repo's git tags,
+where a tool's releases are tagged with its name as a prefix (e.g.
+\code{toolfetch-v0.4.0}; for R packages the package name from \code{DESCRIPTION},
+which may differ from the folder name; see \code{\link[=tools_versions]{tools_versions()}}). \code{"0.4.0"} and
+\code{"v0.4.0"} are equivalent, an exact tag name is accepted as-is, and a
+commit SHA (7-40 hex characters) is used directly if no tag matches.
+\code{folder} is required and \code{branch} must be left \code{NULL}. Default \code{NULL}.}
 }
 \value{
 Invisibly, a list with \code{dest_dir} (path written to — or removed,
 if \code{cleanup = TRUE} and an install ran; see \code{cleaned_up}), \code{branch}
-(character, the branch actually fetched from), \code{is_package}
-(logical), \code{installed} (logical, whether \code{pak} install ran), and
-\code{cleaned_up} (logical, whether \code{dest_dir} was deleted post-install).
+(character, the branch actually fetched from, or \code{NA} when \code{version}
+was used), \code{ref} (character, the branch, tag or commit actually
+fetched), \code{version} (character, the requested version, or \code{NA}),
+\code{is_package} (logical), \code{installed} (logical, whether \code{pak} install
+ran), \code{cleaned_up} (logical, whether \code{dest_dir} was deleted
+post-install), and \code{skipped} (logical, \code{TRUE} if the version check
+found nothing to download).
+If the version check found nothing to do, the list also has
+\code{skipped = TRUE} (and \code{is_package = NA}).
 }
 \description{
 Lists the top-level folders in the repo (via cache, refreshed weekly or
 on demand), and downloads a chosen folder's files into the current
 working directory. Fully scriptable: pass \code{folder} (and \code{install}/\code{force}
 as needed) to run non-interactively with no prompts.
+}
+\details{
+Before downloading, \code{tools_fetch()} does a cheap version check and skips
+the download if nothing has changed:
+\itemize{
+\item \strong{R packages} (folder has a \code{DESCRIPTION}): the remote \code{Version}
+is compared with the installed version of that package. Not applied
+when \code{install = "never"}, since only the files matter then.
+\item \strong{Other tools} (folder has a \code{VERSION} file): the remote
+\code{VERSION} is compared with the \code{VERSION} file in the existing
+download at the destination.
+}
+Folders with neither file are always downloaded. Use \code{force = TRUE} to
+bypass the check. Note that only the version number is compared, so
+unreleased changes pushed without a version bump are not detected, and
+an installed package doesn't record which branch it came from, so
+fetching a different branch at the same version is also skipped.
+
+With \code{version}, the check compares against that release's version, so
+asking for an older version than the one installed proceeds with the
+download.
+
+If the environment variable \code{GITHUB_PAT} (or \code{GITHUB_TOKEN}) is set it is
+sent with GitHub requests, which raises the unauthenticated API rate limit
+of 60 requests per hour.
 }
 \examples{
 \dontrun{
@@ -109,5 +151,9 @@ tools_fetch("toolfetch", branch = "dev")
 
 # Interactive: pick a branch first, then a folder from that branch
 tools_fetch()
+
+# See which versions of a tool have been released, then fetch one
+tools_versions("toolfetch")
+tools_fetch("toolfetch", version = "0.4.0", install = "auto")
 }
 }
