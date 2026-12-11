@@ -1,3 +1,19 @@
+# toolfetch 0.5.1
+
+## Bug fixes
+
+* `version` and `tools_versions()` now find tags for R packages whose package
+  name differs from their folder name. Packages are tagged with the package
+  name (e.g. `qpcrpipeline-v0.3.2`, `protocol3Parser-v0.1.2`), not the folder
+  name (`qPCR_pipeline`, `protocol3_parse_reports`). For a package folder, the
+  package name is read from the `Package` field of its `DESCRIPTION` on the
+  default branch and used as a tag prefix alongside the folder name. If that
+  file can't be fetched, only the folder name is tried; an exact tag name can
+  always be passed as `version`.
+* Tag prefix matching now ignores case, so a tag like `protocol3Parser-v0.1.2`
+  is found regardless of how the name is capitalised in `DESCRIPTION` or the
+  folder. The real tag name is still what gets fetched.
+
 # toolfetch 0.5.0
 
 ## New features
