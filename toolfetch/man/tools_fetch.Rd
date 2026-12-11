@@ -41,8 +41,9 @@ Defaults to the current working directory (\code{getwd()}).}
 showing the menu, ignoring the weekly cache.}
 
 \item{force}{Logical. If \code{TRUE}, overwrite an existing non-empty
-destination directory (its contents are deleted first). Default \code{FALSE},
-which errors if \code{dest_dir} already exists and has files in it.}
+destination directory (its contents are deleted first) and skip the
+up-to-date check described in Details. Default \code{FALSE}, which errors if
+\code{dest_dir} already exists and has files in it.}
 
 \item{install}{Character or logical. Controls installation for folders
 detected as R packages (a top-level \code{DESCRIPTION} file). One of:
@@ -73,12 +74,29 @@ if \code{cleanup = TRUE} and an install ran; see \code{cleaned_up}), \code{branc
 (character, the branch actually fetched from), \code{is_package}
 (logical), \code{installed} (logical, whether \code{pak} install ran), and
 \code{cleaned_up} (logical, whether \code{dest_dir} was deleted post-install).
+If the version check found nothing to do, the list also has
+\code{skipped = TRUE} (and \code{is_package = NA}).
 }
 \description{
 Lists the top-level folders in the repo (via cache, refreshed weekly or
 on demand), and downloads a chosen folder's files into the current
 working directory. Fully scriptable: pass \code{folder} (and \code{install}/\code{force}
 as needed) to run non-interactively with no prompts.
+}
+\details{
+Before downloading, \code{tools_fetch()} does a cheap version check and skips
+the download if nothing has changed:
+\itemize{
+\item \strong{R packages} (folder has a \code{DESCRIPTION}): the remote \code{Version}
+is compared with the installed version of that package. Not applied
+when \code{install = "never"}, since only the files matter then.
+\item \strong{Other tools} (folder has a \code{VERSION} file): the remote
+\code{VERSION} is compared with the \code{VERSION} file in the existing
+download at the destination.
+}
+Folders with neither file are always downloaded. Use \code{force = TRUE} to
+bypass the check. Note that only the version number is compared, so
+unreleased changes pushed without a version bump are not detected.
 }
 \examples{
 \dontrun{

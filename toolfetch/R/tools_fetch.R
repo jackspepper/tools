@@ -148,6 +148,21 @@ tf_install_package <- function(dest_dir, quiet = FALSE) {
 #' working directory. Fully scriptable: pass `folder` (and `install`/`force`
 #' as needed) to run non-interactively with no prompts.
 #'
+#' @details
+#' Before downloading, `tools_fetch()` does a cheap version check and skips
+#' the download if nothing has changed:
+#' \itemize{
+#'   \item **R packages** (folder has a `DESCRIPTION`): the remote `Version`
+#'     is compared with the installed version of that package. Not applied
+#'     when `install = "never"`, since only the files matter then.
+#'   \item **Other tools** (folder has a `VERSION` file): the remote
+#'     `VERSION` is compared with the `VERSION` file in the existing
+#'     download at the destination.
+#' }
+#' Folders with neither file are always downloaded. Use `force = TRUE` to
+#' bypass the check. Note that only the version number is compared, so
+#' unreleased changes pushed without a version bump are not detected.
+#'
 #' @param folder Character. Skip the interactive menu and fetch this folder
 #'   name directly. If `NULL` (default), an interactive menu is shown.
 #'   Required for non-interactive/scripted use.
@@ -166,8 +181,9 @@ tf_install_package <- function(dest_dir, quiet = FALSE) {
 #' @param refresh Logical. Force a recheck of the repo's folder list before
 #'   showing the menu, ignoring the weekly cache.
 #' @param force Logical. If `TRUE`, overwrite an existing non-empty
-#'   destination directory (its contents are deleted first). Default `FALSE`,
-#'   which errors if `dest_dir` already exists and has files in it.
+#'   destination directory (its contents are deleted first) and skip the
+#'   up-to-date check described in Details. Default `FALSE`, which errors if
+#'   `dest_dir` already exists and has files in it.
 #' @param install Character or logical. Controls installation for folders
 #'   detected as R packages (a top-level `DESCRIPTION` file). One of:
 #'   \describe{
@@ -193,6 +209,8 @@ tf_install_package <- function(dest_dir, quiet = FALSE) {
 #'   (character, the branch actually fetched from), `is_package`
 #'   (logical), `installed` (logical, whether `pak` install ran), and
 #'   `cleaned_up` (logical, whether `dest_dir` was deleted post-install).
+#'   If the version check found nothing to do, the list also has
+#'   `skipped = TRUE` (and `is_package = NA`).
 #' @export
 #'
 #' @examples
@@ -361,6 +379,30 @@ tools_fetch <- function(
       "`subfolder` must be TRUE, FALSE, or a single path string.",
       call. = FALSE
     )
+  }
+
+  # Skip the download entirely if the remote version matches what we already
+  # have (installed package version, or VERSION file of a previous download).
+  if (
+    !force &&
+      tf_up_to_date(
+        folder,
+        branch,
+        dest_dir,
+        check_installed = install != "never"
+      )
+  ) {
+    if (!quiet) {
+      message("'", folder, "' is already up to date. Skipping download.")
+    }
+    return(invisible(list(
+      dest_dir = dest_dir,
+      branch = branch,
+      is_package = NA,
+      installed = FALSE,
+      cleaned_up = FALSE,
+      skipped = TRUE
+    )))
   }
 
   # Only prompt when writing flat into base_dir with no dedicated subfolder

@@ -103,6 +103,29 @@ tools_fetch("toolfetch")
 tools_fetch("toolfetch", force = TRUE)
 ```
 
+### Skipping unchanged tools
+
+Before downloading, `tools_fetch()` checks whether you already have the
+current version and skips the download if so:
+
+| Folder contains | Compared against |
+|---|---|
+| `DESCRIPTION` (R package) | the installed version of the package |
+| `VERSION` (plain tool) | the `VERSION` file in your existing download |
+| neither | always downloaded |
+
+```r
+tools_fetch("toolfetch", install = "auto")
+#> 'toolfetch' is already up to date. Skipping download.
+
+# Bypass the check and redownload regardless
+tools_fetch("toolfetch", install = "auto", force = TRUE)
+```
+
+Only the version number is compared, so if you push changes without bumping
+`Version` / `VERSION`, use `force = TRUE`. The package check is not applied
+when `install = "never"`.
+
 ### Installing packages found in the repo
 
 If the chosen folder contains a top-level `DESCRIPTION` file, it's treated as
@@ -184,6 +207,9 @@ list(
 )
 ```
 
+If the version check found nothing to do, the list instead has
+`skipped = TRUE` (and `is_package = NA`).
+
 ## How it works
 
 - `tools_list()` / `tools_fetch()` check a local cache (`tools::R_user_dir("toolfetch", "cache")`)
@@ -196,5 +222,7 @@ list(
   contents API — no token needed for this public repo, no browser required.
 - Package detection (top-level `DESCRIPTION` file) is determined from the same file listing
   used for download, so it costs no extra API calls.
-- `force = TRUE` deletes the destination directory's existing contents before writing.
+- A version check (remote `DESCRIPTION`/`VERSION` via `raw.githubusercontent.com`) runs before any
+  download and skips it when you're already up to date.
+- `force = TRUE` bypasses that check and deletes the destination directory's existing contents before writing.
 - `browse = TRUE` instead opens `download-directory.github.io` for a manual zip download.

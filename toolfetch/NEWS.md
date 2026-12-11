@@ -1,3 +1,26 @@
+# toolfetch 0.4.1
+
+## New features
+
+* `tools_fetch()` now does a cheap version check before downloading and skips
+  the download entirely when there's nothing to update:
+  * **R packages** (folder has a `DESCRIPTION`): the remote `Version` is
+    compared with the installed version of the package.
+  * **Other tools** (folder has a `VERSION` file): the remote `VERSION` is
+    compared with the `VERSION` file in the existing download at the
+    destination.
+  * Folders with neither file are always downloaded, as before.
+  * `force = TRUE` bypasses the check. The package check is also skipped when
+    `install = "never"`, since only the files matter then.
+  * Versions are compared as version numbers when they parse (e.g. `1.2.0`),
+    otherwise as exact strings.
+  * Only the version number is compared, so changes pushed without a version
+    bump are not detected (use `force = TRUE`).
+* The check reads single files from `raw.githubusercontent.com`, which does
+  not count against the GitHub API rate limit.
+* When the download is skipped, `tools_fetch()` returns `skipped = TRUE` (and
+  `is_package = NA`) in its result list.
+
 # toolfetch 0.4.0
 
 ## New features
