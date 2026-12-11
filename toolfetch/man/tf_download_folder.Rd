@@ -9,8 +9,13 @@ tf_download_folder(
   dest_dir,
   branch = NULL,
   quiet = FALSE,
-  force = FALSE
+  force = FALSE,
+  ref = NULL
 )
+}
+\arguments{
+\item{ref}{Character. Branch, tag or commit SHA to download from. If
+\code{NULL}, \code{branch} (or the default branch) is used.}
 }
 \description{
 Also detects whether the folder is an R package (a top-level DESCRIPTION

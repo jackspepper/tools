@@ -17,6 +17,8 @@ that refreshes weekly, and can be forced to recheck on demand.
 \item{\code{\link{tools_list}}}{List available tool folders.}
 \item{\code{\link{tools_fetch}}}{Interactively pick and download one.}
 \item{\code{\link{tools_refresh}}}{Force a recheck of the repo.}
+\item{\code{\link{tools_branches}}}{List available branches.}
+\item{\code{\link{tools_versions}}}{List released versions of a tool.}
 }
 }
 

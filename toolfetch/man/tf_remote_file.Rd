@@ -4,17 +4,19 @@
 \alias{tf_remote_file}
 \title{Fetch a single file from a tool folder via raw.githubusercontent.com}
 \usage{
-tf_remote_file(folder, branch, file)
+tf_remote_file(folder, ref, file)
 }
 \arguments{
 \item{folder}{Character. Tool folder name.}
 
-\item{branch}{Character. Branch name.}
+\item{ref}{Character. Branch, tag or commit SHA.}
 
 \item{file}{Character. File name inside \code{folder}, e.g. \code{"DESCRIPTION"}.}
 }
 \description{
 Used for cheap version checks. Raw URLs don't count against the GitHub
-API rate limit. Returns \code{NULL} if the file doesn't exist (HTTP >= 400).
+API rate limit. Returns \code{NULL} if the file doesn't exist (HTTP >= 400) or
+the request fails outright (e.g. offline), so callers can fall back to a
+normal download.
 }
 \keyword{internal}

@@ -1,3 +1,57 @@
+# toolfetch 0.5.0
+
+## New features
+
+* **Install or fetch a specific released version of a tool.**
+  `tools_fetch()` gains a `version` argument, resolved against the repo's git
+  tags. Tools are expected to be tagged with the folder name as a prefix
+  (`toolfetch-v0.4.0`; `toolfetch-0.4.0`, `toolfetch/v0.4.0` and
+  `toolfetch_v0.4.0` also work).
+  * `version = "0.4.0"` and `"v0.4.0"` are equivalent; an exact tag name is
+    accepted as-is, and a commit SHA (7-40 hex characters) is used directly
+    when no tag matches.
+  * `folder` is required with `version`, and it can't be combined with
+    `branch`.
+  * An unknown version errors with the versions that do exist for that tool.
+  * The up-to-date check compares against the requested release, so asking
+    for an older version than the one installed proceeds with the download.
+  * `browse = TRUE` opens the folder at the pinned tag.
+* New `tools_versions(folder)` lists a tool's released versions (newest
+  first) and the tag each maps to. With no `folder` it returns every tag in
+  the repo.
+* `tools_fetch()`'s return list gains `ref` (the branch, tag or commit
+  actually fetched) and `version` (the requested version, or `NA`). `branch`
+  is `NA` when `version` is used.
+* GitHub requests send a token from `GITHUB_PAT` (or `GITHUB_TOKEN`) when one
+  is set, raising the unauthenticated API rate limit of 60 requests/hour.
+  Rate-limit failures (HTTP 403/429) now say so and suggest setting a token.
+
+## Improvements
+
+* The version check from 0.4.1 no longer aborts when GitHub can't be reached
+  (offline, DNS or connection errors): it falls back to the normal download
+  path, which then reports its own error if the network really is down.
+* `tools_fetch()` always returns `skipped` (`FALSE` when a download happened),
+  so the result list has the same shape on every path.
+* Documented that the version check can't tell branches apart: an installed
+  package doesn't record where it came from, so fetching a different branch
+  at the same version is skipped (use `force = TRUE`).
+
+## Bug fixes
+
+* Folder names containing regular-expression characters (such as `.` or `+`)
+  are now matched literally when computing relative file paths during
+  download, instead of being interpreted as a regular expression.
+
+## Internal
+
+* Added a testthat suite covering version comparison, the up-to-date check,
+  tag/version resolution, token handling, relative-path handling and the
+  skip/force/pinned-version paths of `tools_fetch()`. `testthat (>= 3.2.0)`
+  and `withr` are now in `Suggests`.
+* Removed the build artefacts `Packaged:`, `Author:` and `Maintainer:` from
+  `DESCRIPTION`; they are generated from `Authors@R`.
+
 # toolfetch 0.4.1
 
 ## New features

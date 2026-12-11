@@ -4,12 +4,12 @@
 \alias{tf_up_to_date}
 \title{Is the remote tool folder already up to date locally?}
 \usage{
-tf_up_to_date(folder, branch, dest_dir, check_installed = TRUE)
+tf_up_to_date(folder, ref, dest_dir, check_installed = TRUE)
 }
 \arguments{
 \item{folder}{Character. Tool folder name.}
 
-\item{branch}{Character. Branch name.}
+\item{ref}{Character. Branch, tag or commit SHA to check against.}
 
 \item{dest_dir}{Character. Where a previous download would live.}
 
